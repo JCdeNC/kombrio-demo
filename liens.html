@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F26B1D">
+<title>Kombrio DEMO · Les liens</title>
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--or:#F26B1D;--or2:#FFE6D5;--ink:#1d2a2a;--mut:#667272;--y:#FFBC36}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#fbf8f5}
+.top{background:var(--or);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 18px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.35rem;letter-spacing:-.5px}
+.logo img{width:32px;height:32px;border-radius:8px;background:#fff}
+.logo i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--y);margin-left:2px;vertical-align:top;margin-top:4px}
+.tag{background:#fff;color:var(--or);font-weight:800;font-size:.75rem;padding:4px 8px;border-radius:7px}
+main{max-width:900px;margin:0 auto;padding:18px}
+h1{font-size:1.3rem;margin:4px 0}p.lead{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:#fff;border:1px solid #ece7e2;border-radius:18px;padding:16px;text-align:center;break-inside:avoid}
+.card h2{font-size:1.05rem;margin:0 0 2px}.card .who{color:var(--mut);font-size:.85rem;margin:0 0 8px}
+.qr{width:200px;margin:6px auto;padding:8px;border:6px solid var(--or);border-radius:18px;background:#fff}.qr svg{display:block;width:100%;height:auto}
+.url{font-size:.78rem;color:var(--mut);word-break:break-all;margin:6px 0}
+.btns{display:flex;gap:8px;justify-content:center}
+.btns a,.btns button{flex:1;padding:10px;border-radius:12px;border:1.5px solid var(--or);background:#fff;color:#8a3504;font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;font-family:inherit}
+.btns a{background:var(--or);color:#fff}
+.note{margin-top:18px;background:var(--or2);border-radius:14px;padding:12px 14px;font-size:.9rem;color:#6b2a03}
+@media print{.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}.btns,.note{display:none}.card{border-color:#ccc}}
+</style></head><body>
+<header class="top"><span class="logo"><img src="icon.svg" alt=""><span>kombrio<i></i></span></span><span class="tag">DEMO</span></header>
+<main>
+<h1>Les liens de la démo</h1>
+<p class="lead">Démonstration fictive, séparée de Kombrio. Rien n'est réel : aucun compte, aucun Pix.</p>
+<div class="grid" id="grid"></div>
+<div class="note">Le restaurateur n'a besoin que du <b>premier QR</b>. Les liens de ton téléphone (guide, client) s'ajoutent à l'écran d'accueil de l'iPhone : Partager → « Sur l'écran d'accueil ».</div>
+</main>
+<script>
+(function () {
+  var base = location.href.split('#')[0].replace(/liens\.html.*$/, '');
+  var L = [
+    { t: 'App do restaurante', w: 'À faire scanner par le restaurateur', h: '#/p?s=jc' },
+    { t: 'Accueil du commercial', w: 'Ton téléphone : QR à montrer au restaurateur', h: '#/?s=jc' },
+    { t: 'Mon crachá de guide', w: 'Ton téléphone : gains en direct', h: '#/g?s=jc' },
+    { t: 'Cliente Marie', w: 'Ton téléphone : QR client et réservation', h: '#/c?s=jc' },
+    { t: 'Les liens', w: 'Cette page', h: 'liens.html' }
+  ];
+  function qrSvg(text) {
+    var q = window.qrcode(0, 'H'); q.addData(text); q.make();
+    var n = q.getModuleCount(), hole = Math.round(n * 0.26) | 1, a = (n - hole) / 2, b = a + hole, p = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c) && !(r >= a - 0.5 && r < b && c >= a - 0.5 && c < b)) p += 'M' + c + ' ' + r + 'h1v1h-1z';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + p + '"/>'
+      + '<image href="icon.svg" x="' + (a + 0.3) + '" y="' + (a + 0.3) + '" width="' + (hole - 0.6) + '" height="' + (hole - 0.6) + '"/></svg>';
+  }
+  var g = document.getElementById('grid');
+  L.forEach(function (l) {
+    var url = l.h.charAt(0) === '#' ? base + l.h : base + l.h;
+    var d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = '<h2>' + l.t + '</h2><p class="who">' + l.w + '</p><div class="qr">' + qrSvg(url) + '</div><div class="url">' + url + '</div>'
+      + '<div class="btns"><a href="' + url + '" target="_blank" rel="noopener">Ouvrir</a><button type="button">Copier</button></div>';
+    d.querySelector('button').onclick = function () {
+      var btn = this;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { btn.textContent = '✓ Copié'; }, function () { prompt('Lien :', url); });
+    };
+    g.appendChild(d);
+  });
+})();
+</script>
+</body></html>

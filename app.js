@@ -136,7 +136,7 @@
       + '<div class="card" style="text-align:center"><b>1. Le restaurateur scanne ce QR</b><div class="mut">avec l\'appareil photo de son téléphone</div><div class="qr">' + qrSvg(url) + '</div><div class="mut">Abre o app do estabelecimento de demonstração</div></div>'
       + '<a class="card" href="#/g?s=' + esc(R.room) + '"><b>2. Mon téléphone : guide + client →</b><div class="mut">Ton crachá de guide et le QR du client Marie, à montrer au restaurateur</div></a>'
       + '<a class="card" href="#/p?s=' + esc(R.room) + '"><b>App do estabelecimento →</b><div class="mut">Pour essayer seul sur ce téléphone</div></a>'
-      + '<div class="foot"><button class="btn bad sm" id="rst">↺ Remettre la démo à zéro</button></div></div>';
+      + '<div class="foot"><a class="btn o sm" href="liens.html">🔗 Tous les liens de la démo</a><button class="btn bad sm" id="rst">↺ Remettre la démo à zéro</button></div></div>';
     on('#rst', 'click', resetAsk);
   }
   function resetAsk() { if (confirm('Recomeçar a demonstração do zero? / Tout remettre à zéro ?')) save(function (s) { s.visits = []; s.bookings = []; s.seq = 0; }).then(function () { toast('✓'); }); }
