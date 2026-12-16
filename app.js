@@ -9,6 +9,15 @@
   var RATE = 0.10, FEE = 0.10, SPLIT = 0.80;
   var PLACE = 'Restaurante Sabor da Praia', GUIDE = 'Jean C.', GCODE = 'DEMO-KG-0001', CLIENT = 'Marie';
   var QR_G = 'KDEMO:GUIA:JC', QR_C = 'KDEMO:CLIENTE:MARIE';
+  // Réservation par VRAI WhatsApp (16/12) : le restaurateur envoie « DEMO <salle> » au numéro Kombrio Reservas,
+  // puis la fonction Kombrio lui envoie les demandes fictives avec les boutons (rien n'est écrit dans la base Kombrio).
+  var WA_NUM = '5521920376881', WA_FN = 'https://pdgmmucyzixfxzmrtwhh.supabase.co/functions/v1/whatsapp';
+  var waLast = 0;
+  function waPush() {   // demande l'envoi sur WhatsApp des réservations en attente (sans effet si personne n'est inscrit)
+    if (Date.now() - waLast < 8000) return; waLast = Date.now();
+    fetch(WA_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ demo: R.room }) }).catch(function () { /* hors ligne */ });
+  }
+  function waOn(s) { return !!(s && s.wa && s.wa_at && Date.now() - s.wa_at < 23 * 3600e3); }
   var LANGS = ['pt', 'en', 'es', 'fr', 'de'];
 
   var T = {
@@ -92,6 +101,7 @@
     return rpc('demo_get', { p_room: R.room, p_v: V }).then(function (res) {
       if (busy) return;
       if (res.state !== undefined) { V = res.v; S = norm(res.state); render(); }
+      if (S && waOn(S) && S.bookings.some(function (b) { return b.status === 'pending' && !b.wa_claim; })) waPush();
       else if (S === null) { V = res.v; S = empty(); render(); }
     }).catch(function () { if (S === null) { $app.innerHTML = '<div class="card">Sem conexão… / Connexion…</div>'; } });
   }
@@ -139,7 +149,7 @@
       + '<div class="foot"><a class="btn o sm" href="liens.html">🔗 Tous les liens de la démo</a><button class="btn bad sm" id="rst">↺ Remettre la démo à zéro</button></div></div>';
     on('#rst', 'click', resetAsk);
   }
-  function resetAsk() { if (confirm('Recomeçar a demonstração do zero? / Tout remettre à zéro ?')) save(function (s) { s.visits = []; s.bookings = []; s.seq = 0; }).then(function () { toast('✓'); }); }
+  function resetAsk() { if (confirm('Recomeçar a demonstração do zero? / Tout remettre à zéro ?')) save(function (s) { s.visits = []; s.bookings = []; s.seq = 0; s.wa = null; s.wa_at = 0; }).then(function () { toast('✓'); }); }
 
   // ---------- app du restaurant (pt) ----------
   function partner() {
@@ -149,17 +159,21 @@
     S.visits.forEach(function (v) { if (v.bill != null) { tot += calc(v).partner; n++; } });
     var open = S.visits.filter(function (v) { return v.bill == null; }).reverse();
     var done = S.visits.filter(function (v) { return v.bill != null; }).reverse();
-    var pend = S.bookings.filter(function (b) { return b.status === 'pending' || b.status === 'accepted' || (b.status === 'alt' && !b.declined); }).reverse();
+    var pend = S.bookings.filter(function (b) { return b.status === 'pending' || b.status === 'alt_ask' || b.status === 'accepted' || (b.status === 'alt' && !b.declined); }).reverse();
     var h = '<div class="card"><b style="font-size:1.15rem">' + PLACE + '</b><div class="mut">Copacabana · estabelecimento fictício</div></div>'
       + '<div class="card"><div class="mut">Hoje</div><div class="big">' + n + (n === 1 ? ' passagem' : ' passagens') + '</div><div class="mut">' + brl(tot) + ' em comissões e taxas Kombrio</div></div>'
-      + '<button class="btn or" id="scan">📷 Escanear um QR</button>';
+      + '<button class="btn or" id="scan">📷 Escanear um QR</button>'
+      + (waOn(S)
+        ? '<div class="card"><span class="pill">✓ WhatsApp ligado</span> <span class="mut">final ' + esc(String(S.wa).slice(-4)) + '</span><div class="mut">Os pedidos de reserva chegam no seu WhatsApp, com botões para responder.</div></div>'
+        : '<a class="card" style="display:block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('DEMO ' + R.room) + '"><b>📲 Receber os pedidos no meu WhatsApp</b><div class="mut">Toque aqui e envie a mensagem « DEMO ' + esc(R.room) + ' ». Depois, os pedidos de reserva chegam no seu WhatsApp.</div></a>');
     if (pend.length) {
       h += '<h2>Pedidos de reserva</h2>';
       pend.forEach(function (b) {
+        if (b.status === 'alt_ask') { h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill w">Outro horário</span><br><b>' + CLIENT + '</b> · escolha o horário no seu WhatsApp</div>'; return; }
         if (b.status === 'alt') { h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill w">Aguardando o cliente</span><br><b>' + CLIENT + '</b> · horário proposto ' + esc(b.alt) + '</div>'; return; }
         if (b.status === 'accepted') { h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill">✓ Cliente aceitou ' + esc(b.alt) + '</span><br><b>' + CLIENT + '</b> · ' + fill(T.pt.np, { n: b.people }) + '<div class="mut">Mesa confirmada às ' + esc(b.alt) + '</div></div>'; return; }
         h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill w">Novo pedido</span><br><b>' + CLIENT + '</b> · cliente do guia ' + GUIDE
-          + '<div class="big" style="font-size:1.3rem">Hoje ' + esc(b.time) + ' · ' + fill(T.pt.np, { n: b.people }) + '</div><div class="mut">Fala ' + PTNAME[S.lang || 'fr'] + ' — recebido em português</div>'
+          + '<div class="big" style="font-size:1.3rem">Hoje ' + esc(b.time) + ' · ' + fill(T.pt.np, { n: b.people }) + '</div><div class="mut">Fala ' + PTNAME[S.lang || 'fr'] + ' — recebido em português</div>' + (b.wa_sent ? '<div class="mut">📲 Enviado também ao seu WhatsApp: responda por lá ou aqui.</div>' : '')
           + '<button class="btn" data-ok="' + b.id + '">✓ Confirmar</button><div class="row"><button class="btn o sm" data-alt="' + b.id + '">Outro horário</button><button class="btn bad sm" data-no="' + b.id + '">Recusar</button></div></div>';
       });
     }
@@ -334,9 +348,9 @@
     if (last) h += '<div class="card' + cls('v' + last.id + (last.bill != null ? 'b' : '')) + '">' + (last.bill != null ? tr(l, 'c.thanks', { p: PLACE }) : tr(l, 'c.at', { p: PLACE })) + '<div class="mut">' + tr(l, 'c.offer') + '</div></div>';
     h += '<div class="card" style="text-align:center"><b>' + tr(l, 'c.myqr') + '</b><div class="qr">' + qrSvg(QR_C) + '</div><div class="mut">' + tr(l, 'c.qrhint') + '</div></div>';
     h += '<h2>' + tr(l, 'c.bookt') + ' · ' + PLACE + '</h2>';
-    if (bk && (['pending', 'confirmed', 'accepted'].indexOf(bk.status) >= 0 || (bk.status === 'alt' && !bk.declined))) {
+    if (bk && (['pending', 'alt_ask', 'confirmed', 'accepted'].indexOf(bk.status) >= 0 || (bk.status === 'alt' && !bk.declined))) {
       var k = cls('b' + bk.id + bk.status);
-      if (bk.status === 'pending') h += '<div class="card' + k + '"><span class="pill w">⏳</span> ' + tr(l, 'c.wait') + '<div class="mut">' + tr(l, 'c.today') + ' · ' + bk.time + ' · ' + tr(l, 'np', { n: bk.people }) + '</div></div>';
+      if (bk.status === 'pending' || bk.status === 'alt_ask') h += '<div class="card' + k + '"><span class="pill w">⏳</span> ' + tr(l, 'c.wait') + '<div class="mut">' + tr(l, 'c.today') + ' · ' + bk.time + ' · ' + tr(l, 'np', { n: bk.people }) + '</div></div>';
       else if (bk.status === 'confirmed' || bk.status === 'accepted') h += '<div class="card' + k + '"><span class="pill">✓</span> <b>' + tr(l, 'c.ok', { t: bk.status === 'accepted' ? bk.alt : bk.time }) + '</b><div class="mut">' + PLACE + ' · ' + tr(l, 'np', { n: bk.people }) + '</div><button class="btn o sm" data-again>' + tr(l, 'c.again') + '</button></div>';
       else if (bk.status === 'alt') h += '<div class="card' + k + '"><span class="pill w">!</span> <b>' + tr(l, 'c.alt', { t: bk.alt }) + '</b><button class="btn" data-acc>' + tr(l, 'c.altyes', { t: bk.alt }) + '</button><button class="btn o sm" data-dec>' + tr(l, 'c.altno') + '</button></div>';
     } else {
@@ -349,7 +363,7 @@
     on('[data-t]', 'click', function () { form.time = this.getAttribute('data-t'); render(); });
     on('[data-m]', 'click', function () { form.people = Math.max(1, form.people - 1); render(); });
     on('[data-p]', 'click', function () { form.people = Math.min(20, form.people + 1); render(); });
-    on('[data-send]', 'click', function () { var f = { time: form.time, people: form.people }; save(function (s) { s.bookings.push({ id: nid(s), time: f.time, people: f.people, status: 'pending', at: Date.now() }); }); });
+    on('[data-send]', 'click', function () { var f = { time: form.time, people: form.people }; save(function (s) { s.bookings.push({ id: nid(s), time: f.time, people: f.people, status: 'pending', at: Date.now() }); }).then(function () { waLast = 0; waPush(); }); });
     on('[data-again]', 'click', function () { save(function (s) { var b = s.bookings[s.bookings.length - 1]; if (b) b.status = 'closed'; }); });
     on('[data-acc]', 'click', function () { save(function (s) { var b = s.bookings[s.bookings.length - 1]; if (b) { b.status = 'accepted'; b.ans = Date.now(); } }); });
     on('[data-dec]', 'click', function () { save(function (s) { var b = s.bookings[s.bookings.length - 1]; if (b) b.declined = true; }); });
