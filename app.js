@@ -164,16 +164,16 @@
       + '<div class="card"><div class="mut">Hoje</div><div class="big">' + n + (n === 1 ? ' passagem' : ' passagens') + '</div><div class="mut">' + brl(tot) + ' em comissões e taxas Kombrio</div></div>'
       + '<button class="btn or" id="scan">📷 Escanear um QR</button>'
       + (waOn(S)
-        ? '<div class="card"><span class="pill">✓ WhatsApp ligado</span> <span class="mut">final ' + esc(String(S.wa).slice(-4)) + '</span><div class="mut">Os pedidos de reserva chegam no seu WhatsApp, com botões para responder.</div></div>'
-        : '<a class="card" style="display:block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('DEMO ' + R.room) + '"><b>📲 Receber os pedidos no meu WhatsApp</b><div class="mut">Toque aqui e envie a mensagem « DEMO ' + esc(R.room) + ' ». Depois, os pedidos de reserva chegam no seu WhatsApp.</div></a>');
+        ? '<div class="card"><span class="pill">✓ WhatsApp ligado</span></div>'
+        : '<a class="btn o" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('DEMO ' + R.room) + '">📲 Receber os pedidos no WhatsApp</a>');
     if (pend.length) {
       h += '<h2>Pedidos de reserva</h2>';
       pend.forEach(function (b) {
-        if (b.status === 'alt_ask') { h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill w">Outro horário</span><br><b>' + CLIENT + '</b> · escolha o horário no seu WhatsApp</div>'; return; }
+        if (b.status === 'alt_ask') { h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill w">Outro horário</span><br><b>' + CLIENT + '</b> · escolha no WhatsApp</div>'; return; }
         if (b.status === 'alt') { h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill w">Aguardando o cliente</span><br><b>' + CLIENT + '</b> · horário proposto ' + esc(b.alt) + '</div>'; return; }
         if (b.status === 'accepted') { h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill">✓ Cliente aceitou ' + esc(b.alt) + '</span><br><b>' + CLIENT + '</b> · ' + fill(T.pt.np, { n: b.people }) + '<div class="mut">Mesa confirmada às ' + esc(b.alt) + '</div></div>'; return; }
         h += '<div class="card' + cls('b' + b.id + b.status) + '"><span class="pill w">Novo pedido</span><br><b>' + CLIENT + '</b> · cliente do guia ' + GUIDE
-          + '<div class="big" style="font-size:1.3rem">Hoje ' + esc(b.time) + ' · ' + fill(T.pt.np, { n: b.people }) + '</div><div class="mut">Fala ' + PTNAME[S.lang || 'fr'] + ' — recebido em português</div>' + (b.wa_sent ? '<div class="mut">📲 Enviado também ao seu WhatsApp: responda por lá ou aqui.</div>' : '')
+          + '<div class="big" style="font-size:1.3rem">Hoje ' + esc(b.time) + ' · ' + fill(T.pt.np, { n: b.people }) + '</div><div class="mut">Fala ' + PTNAME[S.lang || 'fr'] + ' — recebido em português</div>' + (b.wa_sent ? '<div class="mut">📲 Também no seu WhatsApp</div>' : '')
           + '<button class="btn" data-ok="' + b.id + '">✓ Confirmar</button><div class="row"><button class="btn o sm" data-alt="' + b.id + '">Outro horário</button><button class="btn bad sm" data-no="' + b.id + '">Recusar</button></div></div>';
       });
     }
