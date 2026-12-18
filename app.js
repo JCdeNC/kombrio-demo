@@ -17,7 +17,7 @@
     if (Date.now() - waLast < 8000) return; waLast = Date.now();
     fetch(WA_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ demo: R.room }) }).catch(function () { /* hors ligne */ });
   }
-  function waOn(s) { return !!(s && s.wa && s.wa_at && Date.now() - s.wa_at < 23 * 3600e3); }
+  function waOn(s) { return !!(s && s.wa); }   // inscrit une fois : le modèle approuvé par Meta (17/12/2026) permet d'écrire même après 24 h
   var LANGS = ['pt', 'en', 'es', 'fr', 'de'];
 
   var T = {
